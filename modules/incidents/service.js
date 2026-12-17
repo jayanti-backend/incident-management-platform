@@ -10,6 +10,15 @@ const FIELD_MAX = { description: MAX.long, service: MAX.short, commander: MAX.sh
 const AUDITED = [['severity', 'Severity'], ['commander', 'Commander'], ['title', 'Title']];
 const SEARCH_FIELDS = ['title', 'service', 'description', 'commander'];
 
+const MAX_PAGE = 200;
+// Optional integer query param in [min,max]; undefined when absent; 400 otherwise.
+function parseIntParam(value, field, min, max) {
+  if (value === undefined) return undefined;
+  const n = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!(n >= min && n <= max)) throw httpError(400, `${field} must be an integer between ${min} and ${max}`);
+  return n;
+}
+
 function validateTransition(from, to) {
   if (from === to) throw httpError(409, `Incident already ${to}`);
   if (from === 'closed') throw httpError(409, 'Closed incidents cannot change status');
@@ -24,14 +33,6 @@ function nextResolvedAt(incident, to) {
 
 function assertOpen(incident) {
   if (incident.status === 'closed') throw httpError(409, 'Incident is closed');
-}
-
-// Mean minutes between createdAt and `field` over incidents that have it; 1 decimal; null if none.
-function meanMinutes(incidents, field) {
-  const xs = incidents.filter((i) => i[field]);
-  if (!xs.length) return null;
-  const total = xs.reduce((sum, i) => sum + (Date.parse(i[field]) - Date.parse(i.createdAt)), 0);
-  return Math.round(total / xs.length / 60000 * 10) / 10;
 }
 
 function formatDuration(ms) {
@@ -74,10 +75,14 @@ function createIncidentService(store) {
       (status === undefined || i.status === status)
       && (severity === undefined || i.severity === severity)
       && matchesQ(i));
-    return items
+    const limit = parseIntParam(query.limit, 'limit', 1, MAX_PAGE);
+    const offset = parseIntParam(query.offset, 'offset', 0, Number.MAX_SAFE_INTEGER) ?? 0;
+    const sorted = items
       .map((item, idx) => ({ item, idx }))
       .sort((a, b) => b.item.createdAt.localeCompare(a.item.createdAt) || b.idx - a.idx)
       .map(({ item }) => item);
+    // Absent limit -> everything from offset (backward compatible).
+    return { items: sorted.slice(offset, limit === undefined ? undefined : offset + limit), total: sorted.length };
   }
 
   function update(id, body = {}) {
@@ -159,18 +164,22 @@ function createIncidentService(store) {
     return { text: lines.join('\n') };
   }
 
+  // Single pass over one store.list copy.
   function stats() {
-    const incidents = store.list('incidents');
-    const countBy = (keys, field) =>
-      Object.fromEntries(keys.map((k) => [k, incidents.filter((i) => i[field] === k).length]));
-    return {
-      total: incidents.length,
-      byStatus: countBy(STATUSES, 'status'),
-      bySeverity: countBy(SEVERITIES, 'severity'),
-      active: incidents.filter((i) => !INACTIVE.includes(i.status)).length,
-      mttrMinutes: meanMinutes(incidents, 'resolvedAt'),
-      mttaMinutes: meanMinutes(incidents, 'acknowledgedAt'),
-    };
+    const byStatus = Object.fromEntries(STATUSES.map((k) => [k, 0]));
+    const bySeverity = Object.fromEntries(SEVERITIES.map((k) => [k, 0]));
+    let total = 0, active = 0, ttr = 0, nr = 0, tta = 0, na = 0;
+    for (const i of store.list('incidents')) {
+      total++;
+      byStatus[i.status]++;
+      bySeverity[i.severity]++;
+      if (!INACTIVE.includes(i.status)) active++;
+      const created = Date.parse(i.createdAt);
+      if (i.resolvedAt) { ttr += Date.parse(i.resolvedAt) - created; nr++; }
+      if (i.acknowledgedAt) { tta += Date.parse(i.acknowledgedAt) - created; na++; }
+    }
+    const mean = (sum, n) => (n ? Math.round(sum / n / 60000 * 10) / 10 : null);
+    return { total, byStatus, bySeverity, active, mttrMinutes: mean(ttr, nr), mttaMinutes: mean(tta, na) };
   }
 
   return { create, list, get: getOr404, update, changeStatus, addResponder, acknowledge, summary, stats };

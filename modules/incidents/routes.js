@@ -9,7 +9,10 @@ module.exports = (store) => {
   router.get('/stats', (req, res) => res.json(svc.stats()));
 
   router.post('/incidents', (req, res) => res.status(201).json(svc.create(req.body)));
-  router.get('/incidents', (req, res) => res.json(svc.list(req.query)));
+  router.get('/incidents', (req, res) => {
+    const { items, total } = svc.list(req.query);
+    res.set('X-Total-Count', String(total)).json(items);
+  });
   router.get('/incidents/:id', (req, res) => res.json(svc.get(req.params.id)));
   router.patch('/incidents/:id', (req, res) => res.json(svc.update(req.params.id, req.body)));
   router.post('/incidents/:id/status', (req, res) => res.json(svc.changeStatus(req.params.id, req.body)));

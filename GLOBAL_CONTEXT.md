@@ -34,7 +34,7 @@ Store: `list(col, pred?)`, `get(col,id)`, `insert(col,obj)` (adds id=crypto.rand
 Named exports: `{createApp}` server/app, `{createStore}` lib/store, `{addEvent, EVENT_TYPES}` lib/events, `{startServer}` server/test-helper.
 Events: timeline type ∈ created|status_change|update|responder|action|postmortem.
 Errors: JSON `{error: "msg"}`; 400 validation, 404 missing, 409 invalid state, 413 body>100kb, 429 rate limit (non-GET /api, Retry-After), 500 always generic.
-createApp({store, rateLimit?:{max,windowMs}}). Tests: stay <120 writes per server instance.
+createApp({store, rateLimit?:{max,windowMs}}). Tests: stay <120 writes per server instance; bulk-seed via srv.store.insert.
 CSP: no inline style attrs/scripts in public/ (goal: drop 'unsafe-inline'). Success 200 / 201 on create.
 
 ### Domain
@@ -82,6 +82,7 @@ Goal: real-world usability, 5 reviews (security, code, UI, UX, speed), refactor,
 Theme rule: ORIGINAL cartoon office look (doodle borders, sticky notes, coffee mugs, paper textures, hand-drawn feel, original mascot "Pager the office plant"/similar). NO characters, names, quotes, logos or look of any existing TV show/comic. Theme must be swappable: all theme in CSS custom properties + `data-theme` attr on <html> (`office` default, `console` = old dark theme).
 Ownership v2: Tech Lead -> modules/**, ARCHITECTURE.md, reviews/code.md, reviews/real-life.md. DevOps -> server/**, scripts/**, package.json, Dockerfile, README.md, reviews/security.md, reviews/speed.md. Design Lead -> public/**, design.html, reviews/ui.md, reviews/ux.md.
 ### v2 API additions (Tech Lead implements, frontend may use)
+- GET /incidents?limit(1-200)&offset(>=0), invalid -> 400; no limit = all; header X-Total-Count = total matches.
 - GET /incidents?q=text (case-insensitive match title/service/description/commander) combinable w/ status, severity.
 - Max lengths -> 400: title 200, service/commander/name/role/owner/author 100, description/message/note 5000, postmortem fields 10000.
 - POST /incidents/:id/responders duplicate name (case-insens.) -> 409.
@@ -93,3 +94,4 @@ Ownership v2: Tech Lead -> modules/**, ARCHITECTURE.md, reviews/code.md, reviews
 - [16:45] Tech Lead v2 done: shared validate.js, v2 API, 47/47 tests, e2e green. Follow-up: audit events on PATCH.
 - [16:46] Audit events on PATCH done, 48/48.
 - [16:47] DevOps v2 done: headers/CSP, 100kb, rate limit, generic 500, store perf (POST w/ file 24x), bench. Open: auth (proxy), pagination, gzip.
+- [16:49] Pagination + single-pass stats, 50/50.

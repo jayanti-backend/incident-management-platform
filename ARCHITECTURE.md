@@ -34,3 +34,6 @@ resolvedAt set on entering resolved, cleared on reopen, kept on close. MTTR = me
 - Store returns copies -> modules must `update()` to persist; no shared mutable objects.
 - Tests: black-box HTTP via `startServer()` (fresh store per file), plus direct `store.list` reads for event assertions.
 - No auth (single team MVP). Author fields are free text, default "system".
+- GET /incidents: optional `limit` (1-200) / `offset` (>=0), applied after filter+sort; absent limit = all (backward compatible); `X-Total-Count` = total matches before paging. Invalid -> 400.
+- `stats()` is a single pass over one `store.list('incidents')` copy.
+- Tests seed bulk data via `srv.store.insert` to stay under the per-server write rate limit (120/min); HTTP writes per test file currently max 89 (incidents).

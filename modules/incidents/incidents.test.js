@@ -285,4 +285,52 @@ describe('incidents', () => {
     assert.equal((await api('PATCH', `/incidents/${inc.id}`, { severity: 'SEV2', author: 9 })).status, 400);
     assert.equal(updates().length, 4);
   });
+
+  it('T18 GET ?limit&offset pagination + X-Total-Count', async () => {
+    // Seed via store (no HTTP writes -> stays under the per-server write rate limit).
+    const tag = 'pagetag';
+    for (let n = 0; n < 5; n++) {
+      srv.store.insert('incidents', { title: `${tag} ${n}`, severity: 'SEV4', description: '', service: '', commander: '',
+        status: 'investigating', responders: [], resolvedAt: null, acknowledgedAt: null });
+      await sleep(2);
+    }
+    const get = async (qs) => {
+      const res = await fetch(`${srv.base}/incidents?q=${tag}${qs}`);
+      return { status: res.status, total: res.headers.get('x-total-count'), body: await res.json() };
+    };
+    let r = await get('');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.length, 5, 'no limit -> all');
+    assert.equal(r.total, '5');
+    r = await get('&limit=2');
+    assert.deepEqual(r.body.map((i) => i.title), [`${tag} 4`, `${tag} 3`]);
+    assert.equal(r.total, '5');
+    r = await get('&limit=2&offset=3');
+    assert.deepEqual(r.body.map((i) => i.title), [`${tag} 1`, `${tag} 0`]);
+    r = await get('&offset=4');
+    assert.deepEqual(r.body.map((i) => i.title), [`${tag} 0`]);
+    assert.equal((await get('&offset=99')).body.length, 0);
+    for (const bad of ['&limit=0', '&limit=201', '&limit=abc', '&limit=1.5', '&offset=-1', '&offset=x', '&limit=1&limit=2']) {
+      assert.equal((await get(bad)).status, 400, bad);
+    }
+    assert.equal((await get('&limit=200')).status, 200);
+    const all = await fetch(`${srv.base}/incidents`);
+    assert.equal(all.headers.get('x-total-count'), String((await all.json()).length));
+  });
+
+  it('T19 stats single pass: counts and means correct on seeded data', async () => {
+    const before = (await api('GET', '/stats')).body;
+    // store.insert stamps createdAt=now, so place resolve/ack times in the future relative to it.
+    const t0 = new Date().toISOString();
+    srv.store.insert('incidents', { title: 's', severity: 'SEV2', status: 'resolved', responders: [],
+      resolvedAt: new Date(Date.parse(t0) + 30 * 60000).toISOString(),
+      acknowledgedAt: new Date(Date.parse(t0) + 6 * 60000).toISOString() });
+    const s = (await api('GET', '/stats')).body;
+    assert.equal(s.total, before.total + 1);
+    assert.equal(s.byStatus.resolved, before.byStatus.resolved + 1);
+    assert.equal(s.bySeverity.SEV2, before.bySeverity.SEV2 + 1);
+    assert.equal(s.active, before.active);
+    assert.ok(s.mttrMinutes > before.mttrMinutes, 'seeded 30-min resolve raises MTTR');
+    assert.ok(s.mttaMinutes > before.mttaMinutes, 'seeded 6-min ack raises MTTA');
+  });
 });
