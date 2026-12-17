@@ -71,3 +71,17 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - [16:28] Timeline author fix applied (34/34). Frontend review APPROVE (4 low, fixing). check+e2e+health green. Browser UI check blocked (Chrome can't reach local host); verified static serve via curl + e2e.
 - [16:29] Frontend fixes applied (syntax ok). check 34/34, e2e green. Final integration review launched.
 - [16:31] Final integration review APPROVE (reviews/final.md). README e2e documented. Open: Docker build unverified (no docker), visual UI check, session exports (user /export).
+
+## v2 — Review + refactor + theme (started 16:36)
+Goal: real-world usability, 5 reviews (security, code, UI, UX, speed), refactor, fun reusable "office cartoon" theme.
+Theme rule: ORIGINAL cartoon office look (doodle borders, sticky notes, coffee mugs, paper textures, hand-drawn feel, original mascot "Pager the office plant"/similar). NO characters, names, quotes, logos or look of any existing TV show/comic. Theme must be swappable: all theme in CSS custom properties + `data-theme` attr on <html> (`office` default, `console` = old dark theme).
+Ownership v2: Tech Lead -> modules/**, ARCHITECTURE.md, reviews/code.md, reviews/real-life.md. DevOps -> server/**, scripts/**, package.json, Dockerfile, README.md, reviews/security.md, reviews/speed.md. Design Lead -> public/**, design.html, reviews/ui.md, reviews/ux.md.
+### v2 API additions (Tech Lead implements, frontend may use)
+- GET /incidents?q=text (case-insensitive match title/service/description/commander) combinable w/ status, severity.
+- Max lengths -> 400: title 200, service/commander/name/role/owner/author 100, description/message/note 5000, postmortem fields 10000.
+- POST /incidents/:id/responders duplicate name (case-insens.) -> 409.
+- GET /incidents/:id/summary -> {text} plain-text stakeholder update (title, sev, status, duration, commander, responders, last 3 updates, open actions) for copy-paste.
+- Incident gains `acknowledgedAt` (null); POST /incidents/:id/acknowledge {author} -> 200, sets once (409 if already), emits status_change-like event type `update` msg "Acknowledged by X". Stats add `mttaMinutes`.
+### v2 server (DevOps)
+- Security headers (CSP self-only, nosniff, frame-deny, referrer no-referrer), json body limit 100kb, simple in-memory rate limit on /api writes (e.g. 120/min/IP, 429 JSON), no stack leaks. Static caching headers + compression only if zero-dep.
+- [16:42] v2 launched: 3 primary agents review+fix in parallel (strict v2 ownership).
