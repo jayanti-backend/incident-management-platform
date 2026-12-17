@@ -109,4 +109,36 @@ describe('actions', () => {
     assert.equal(r.status, 409);
     assert.equal((await api('PATCH', `/actions/${early.id}`, { status: 'done' })).status, 200);
   });
+
+  // ---- v2 ----
+  it('T9 owner must be a string; max lengths', async () => {
+    const inc = await createIncident();
+    for (const owner of [{}, 123, ['a']]) {
+      assert.equal((await createAction(inc.id, { title: 't', owner })).status, 400, JSON.stringify(owner));
+    }
+    assert.equal((await createAction(inc.id, { title: 't', owner: null })).body.owner, '');
+    assert.equal((await createAction(inc.id, { title: 'a'.repeat(201) })).status, 400);
+    assert.equal((await createAction(inc.id, { title: 't', owner: 'a'.repeat(101) })).status, 400);
+    assert.equal((await createAction(inc.id, { title: 't', author: 5 })).status, 400);
+    const act = (await createAction(inc.id, { title: 't' })).body;
+    assert.equal((await api('PATCH', `/actions/${act.id}`, { owner: 42 })).status, 400);
+    assert.equal((await api('PATCH', `/actions/${act.id}`, { title: 'a'.repeat(201) })).status, 400);
+  });
+
+  it('T10 no-op PATCH does not bump updatedAt', async () => {
+    const inc = await createIncident();
+    const act = (await createAction(inc.id)).body;
+    await new Promise((r) => setTimeout(r, 5));
+    const r = await api('PATCH', `/actions/${act.id}`, { bogus: true });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.updatedAt, act.updatedAt);
+  });
+
+  it('T11 check order: closed incident + bad body -> 400', async () => {
+    const inc = await createIncident();
+    await api('POST', `/incidents/${inc.id}/status`, { status: 'resolved' });
+    await api('POST', `/incidents/${inc.id}/status`, { status: 'closed' });
+    assert.equal((await createAction(inc.id, { title: '' })).status, 400);
+    assert.equal((await createAction('nope', { title: '' })).status, 404);
+  });
 });

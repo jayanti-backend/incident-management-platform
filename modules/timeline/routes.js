@@ -1,9 +1,16 @@
 'use strict';
 const express = require('express');
 const { addEvent } = require('../../server/lib/events');
+const { MAX, httpError, requireString, authorOf } = require('../_shared/validate');
 
 module.exports = (store) => {
   const router = express.Router();
+
+  function getOr404(id) {
+    const incident = store.get('incidents', id);
+    if (!incident) throw httpError(404, 'Incident not found');
+    return incident;
+  }
 
   function listTimeline(incidentId) {
     // store.list preserves insertion order; stable sort by createdAt keeps ties in insertion order.
@@ -15,32 +22,17 @@ module.exports = (store) => {
   }
 
   router.get('/incidents/:id/timeline', (req, res) => {
-    const incident = store.get('incidents', req.params.id);
-    if (!incident) return res.status(404).json({ error: 'Incident not found' });
-    res.json(listTimeline(incident.id));
+    res.json(listTimeline(getOr404(req.params.id).id));
   });
 
+  // Order: 404 -> 400 -> 409
   router.post('/incidents/:id/timeline', (req, res) => {
-    const incident = store.get('incidents', req.params.id);
-    if (!incident) return res.status(404).json({ error: 'Incident not found' });
-    if (incident.status === 'closed') {
-      return res.status(409).json({ error: 'Incident is closed' });
-    }
+    const incident = getOr404(req.params.id);
     const body = req.body || {};
-    const { message, author } = body;
-    if (typeof message !== 'string' || message.trim() === '') {
-      return res.status(400).json({ error: 'message is required' });
-    }
-    if (author !== undefined && author !== null && typeof author !== 'string') {
-      return res.status(400).json({ error: 'author must be a string' });
-    }
-    const authorStr = typeof author === 'string' && author.trim() !== '' ? author.trim() : 'system';
-    const event = addEvent(store, {
-      incidentId: incident.id,
-      type: 'update',
-      message: message.trim(),
-      author: authorStr,
-    });
+    const message = requireString(body.message, 'message', MAX.long);
+    const author = authorOf(body.author);
+    if (incident.status === 'closed') throw httpError(409, 'Incident is closed');
+    const event = addEvent(store, { incidentId: incident.id, type: 'update', message, author });
     res.status(201).json(event);
   });
 

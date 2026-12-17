@@ -29,7 +29,7 @@ Legend: [ ] todo · [~] in progress · [x] done
 - [ ] T4.3 Session exports in conversations/ (user runs /export -> sessN)
 
 ## v2 — Reviews, refactor, office theme
-- [~] V1 Tech Lead: reviews/code.md, reviews/real-life.md; shared validation, v2 API (q, summary, acknowledge, limits), tests
+- [x] V1 Tech Lead: reviews/code.md, reviews/real-life.md; shared validation, v2 API (q, summary, acknowledge, limits), tests
 - [~] V2 DevOps Lead: reviews/security.md, reviews/speed.md; headers/CSP, rate limit, body limit, store perf, bench
 - [~] V3 Design Lead: reviews/ui.md, reviews/ux.md; office-cartoon theme (data-theme), UX fixes
 - [ ] V4 Cross review (independent) + integration verify

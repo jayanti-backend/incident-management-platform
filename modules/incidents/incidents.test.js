@@ -168,4 +168,102 @@ describe('incidents', () => {
     assert.equal(typeof s.mttrMinutes, 'number');
     assert.ok(s.mttrMinutes >= 0);
   });
+
+  // ---- v2 ----
+  it('T11 GET ?q= case-insensitive search, combinable with filters', async () => {
+    const a = await createIncident({ title: 'Payments Gateway timeout', severity: 'SEV1' });
+    const b = await createIncident({ title: 'x', service: 'PAYMENTS-api', severity: 'SEV3' });
+    const c = await createIncident({ title: 'y', commander: 'Zed', description: 'none' });
+    let r = await api('GET', '/incidents?q=payments');
+    assert.equal(r.status, 200);
+    const ids = r.body.map((i) => i.id);
+    assert.ok(ids.includes(a.id) && ids.includes(b.id) && !ids.includes(c.id));
+    r = await api('GET', '/incidents?q=zed');
+    assert.deepEqual(r.body.map((i) => i.id), [c.id]);
+    r = await api('GET', '/incidents?q=PAYMENTS&severity=SEV3');
+    assert.deepEqual(r.body.map((i) => i.id), [b.id]);
+    assert.equal((await api('GET', '/incidents?q=nomatch-xyz')).body.length, 0);
+  });
+
+  it('T12 max lengths -> 400; non-string optional -> 400', async () => {
+    const long = (n) => 'a'.repeat(n);
+    assert.equal((await api('POST', '/incidents', { title: long(200), severity: 'SEV1' })).status, 201);
+    for (const extra of [{ title: long(201) }, { service: long(101) }, { commander: long(101) },
+      { description: long(5001) }, { service: 5 }]) {
+      const r = await api('POST', '/incidents', { title: 't', severity: 'SEV1', ...extra });
+      assert.equal(r.status, 400, Object.keys(extra)[0]);
+    }
+    const inc = await createIncident();
+    assert.equal((await setStatus(inc.id, 'identified', { note: long(5001) })).status, 400);
+    assert.equal((await setStatus(inc.id, 'identified', { author: long(101) })).status, 400);
+    assert.equal((await api('POST', `/incidents/${inc.id}/responders`, { name: long(101) })).status, 400);
+    assert.equal((await api('POST', `/incidents/${inc.id}/responders`, { name: 'n', role: long(101) })).status, 400);
+    assert.equal((await api('PATCH', `/incidents/${inc.id}`, { commander: long(101) })).status, 400);
+  });
+
+  it('T13 duplicate responder (case-insensitive) -> 409', async () => {
+    const inc = await createIncident();
+    assert.equal((await api('POST', `/incidents/${inc.id}/responders`, { name: 'Gina' })).status, 201);
+    const r = await api('POST', `/incidents/${inc.id}/responders`, { name: ' gina ', role: 'comms' });
+    assert.equal(r.status, 409);
+    assert.equal((await api('GET', `/incidents/${inc.id}`)).body.responders.length, 1);
+  });
+
+  it('T14 acknowledge sets acknowledgedAt once, emits update event, mttaMinutes', async () => {
+    const inc = await createIncident();
+    assert.equal(inc.acknowledgedAt, null);
+    let r = await api('POST', `/incidents/${inc.id}/acknowledge`, { author: 'priya' });
+    assert.equal(r.status, 200);
+    assert.ok(r.body.acknowledgedAt);
+    const ev = srv.store.list('timeline', (e) => e.incidentId === inc.id && e.type === 'update');
+    assert.equal(ev.length, 1);
+    assert.equal(ev[0].message, 'Acknowledged by priya');
+    assert.equal(ev[0].author, 'priya');
+    assert.equal((await api('POST', `/incidents/${inc.id}/acknowledge`, {})).status, 409);
+    assert.equal((await api('POST', '/incidents/nope/acknowledge', {})).status, 404);
+    assert.equal((await api('POST', `/incidents/${inc.id}/acknowledge`, { author: 7 })).status, 400, '400 before 409');
+    const other = await createIncident();
+    r = await api('POST', `/incidents/${other.id}/acknowledge`);
+    assert.equal(r.status, 200);
+    assert.equal(srv.store.list('timeline', (e) => e.incidentId === other.id && e.type === 'update')[0].message,
+      'Acknowledged by system');
+    const s = (await api('GET', '/stats')).body;
+    assert.equal(typeof s.mttaMinutes, 'number');
+    assert.ok(s.mttaMinutes >= 0);
+  });
+
+  it('T15 GET /incidents/:id/summary plain text', async () => {
+    const inc = await createIncident({ title: 'Checkout down', severity: 'SEV1', commander: 'alice', service: 'checkout' });
+    await api('POST', `/incidents/${inc.id}/responders`, { name: 'bob', role: 'sre' });
+    for (const m of ['u1', 'u2', 'u3', 'u4']) await api('POST', `/incidents/${inc.id}/timeline`, { message: m });
+    await api('POST', `/incidents/${inc.id}/actions`, { title: 'Rollback', owner: 'bob' });
+    const done = (await api('POST', `/incidents/${inc.id}/actions`, { title: 'Finished thing' })).body;
+    await api('PATCH', `/actions/${done.id}`, { status: 'done' });
+    const r = await api('GET', `/incidents/${inc.id}/summary`);
+    assert.equal(r.status, 200);
+    const t = r.body.text;
+    assert.equal(typeof t, 'string');
+    for (const s of ['Checkout down', 'SEV1', 'investigating', 'Duration:', 'alice', 'bob (sre)', 'u2', 'u3', 'u4', 'Rollback']) {
+      assert.ok(t.includes(s), `missing ${s}`);
+    }
+    assert.ok(!t.includes('u1'), 'only last 3 updates');
+    assert.ok(!t.includes('Finished thing'), 'only open actions');
+    assert.equal((await api('GET', '/incidents/nope/summary')).status, 404);
+  });
+
+  it('T16 check order 404 -> 400 -> 409; no-op PATCH keeps updatedAt', async () => {
+    assert.equal((await setStatus('nope', 'bogus')).status, 404);
+    assert.equal((await api('POST', '/incidents/nope/responders', {})).status, 404);
+    const inc = await createIncident();
+    await setStatus(inc.id, 'resolved');
+    await setStatus(inc.id, 'closed');
+    assert.equal((await api('PATCH', `/incidents/${inc.id}`, { title: '' })).status, 400);
+    assert.equal((await api('POST', `/incidents/${inc.id}/responders`, { name: '' })).status, 400);
+    assert.equal((await api('POST', `/incidents/${inc.id}/acknowledge`, {})).status, 409);
+    const open = await createIncident();
+    await sleep(5);
+    const r = await api('PATCH', `/incidents/${open.id}`, { bogus: 1 });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.updatedAt, open.updatedAt);
+  });
 });

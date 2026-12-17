@@ -15,6 +15,8 @@ module.exports = (store) => {
   router.post('/incidents/:id/status', (req, res) => res.json(svc.changeStatus(req.params.id, req.body)));
   router.post('/incidents/:id/responders', (req, res) =>
     res.status(201).json(svc.addResponder(req.params.id, req.body)));
+  router.post('/incidents/:id/acknowledge', (req, res) => res.json(svc.acknowledge(req.params.id, req.body)));
+  router.get('/incidents/:id/summary', (req, res) => res.json(svc.summary(req.params.id)));
 
   return router;
 };

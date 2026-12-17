@@ -98,4 +98,20 @@ describe('timeline', () => {
     assert.ok(rb.body.every((e) => e.incidentId === b.id));
     assert.ok(!rb.body.some((e) => e.message === 'only A'));
   });
+
+  // ---- v2 ----
+  it('T9 max length, non-string author, check order 400 before 409', async () => {
+    const inc = await createIncident();
+    assert.equal((await api('POST', `/incidents/${inc.id}/timeline`, { message: 'a'.repeat(5000) })).status, 201);
+    assert.equal((await api('POST', `/incidents/${inc.id}/timeline`, { message: 'a'.repeat(5001) })).status, 400);
+    assert.equal((await api('POST', `/incidents/${inc.id}/timeline`, { message: 'x', author: 'a'.repeat(101) })).status, 400);
+    assert.equal((await api('POST', `/incidents/${inc.id}/timeline`, { message: 'x', author: 123 })).status, 400);
+    const r = await api('POST', `/incidents/${inc.id}/timeline`, { message: '  padded  ', author: '  eve ' });
+    assert.equal(r.body.message, 'padded');
+    assert.equal(r.body.author, 'eve');
+    await api('POST', `/incidents/${inc.id}/status`, { status: 'resolved' });
+    await api('POST', `/incidents/${inc.id}/status`, { status: 'closed' });
+    assert.equal((await api('POST', `/incidents/${inc.id}/timeline`, {})).status, 400, 'closed + bad body -> 400');
+    assert.equal((await api('POST', '/incidents/nope/timeline', {})).status, 404);
+  });
 });

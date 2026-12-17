@@ -112,4 +112,31 @@ describe('postmortem', () => {
     assert.equal((await put(other.id, { summary: 'x' })).status, 409);
     assert.equal((await api('GET', `/incidents/${other.id}/postmortem`)).status, 200);
   });
+
+  // ---- v2 ----
+  it('T9 max length 10000 on postmortem fields; non-string author 400', async () => {
+    const inc = await resolvedIncident();
+    assert.equal((await put(inc.id, { summary: 'a'.repeat(10001) })).status, 400);
+    assert.equal((await put(inc.id, { summary: 's', lessons: 'a'.repeat(10001) })).status, 400);
+    assert.equal((await put(inc.id, { summary: 's', author: 1 })).status, 400);
+    assert.equal((await put(inc.id, { summary: 'a'.repeat(10000) })).status, 201);
+  });
+
+  it('T10 missing postmortem event is emitted on next PUT (self-healing), never duplicated', async () => {
+    const inc = await resolvedIncident();
+    srv.store.insert('postmortems', { incidentId: inc.id, summary: 'orphan', impact: '', rootCause: '', resolution: '', lessons: '' });
+    const pmEvents = () => srv.store.list('timeline', (e) => e.incidentId === inc.id && e.type === 'postmortem');
+    assert.equal(pmEvents().length, 0);
+    assert.equal((await put(inc.id, { summary: 'healed', author: 'ann' })).status, 200);
+    assert.equal(pmEvents().length, 1);
+    assert.equal(pmEvents()[0].author, 'ann');
+    await put(inc.id, { summary: 'again' });
+    assert.equal(pmEvents().length, 1);
+  });
+
+  it('T11 check order: unresolved incident + bad body -> 400', async () => {
+    const r = await api('POST', '/incidents', { title: 'open', severity: 'SEV4' });
+    assert.equal((await put(r.body.id, {})).status, 400);
+    assert.equal((await put('nope', {})).status, 404);
+  });
 });

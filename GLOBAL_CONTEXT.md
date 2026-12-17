@@ -21,6 +21,7 @@ server/test-helper.js  startServer() -> {base, store, close}          [DevOps]
 scripts/healthcheck.js, scripts/secret-scan.js                         [DevOps]
 modules/<m>/SPEC.md, modules/<m>/<m>.test.js                           [Tech Lead]
 modules/<m>/routes.js (+ service.js)                                   [module impl agent]
+modules/_shared/validate.js  shared validation (only allowed cross-module import) [Tech Lead]
 design.html                                                            [Design Lead]
 public/*                                                               [Frontend agent]
 public/styles.css = verbatim copy of <style id="design-system"> from design.html; class names per design.html (badge--sevN, pill--<status>, tl-item--<type>, stepper, incident-card).
@@ -37,7 +38,7 @@ Errors: JSON `{error: "msg"}`; 400 validation, 404 missing, 409 invalid state. S
 ### Domain
 Severity: SEV1|SEV2|SEV3|SEV4. Status: investigating -> identified -> monitoring -> resolved -> closed.
 Transitions: any non-closed status may move to any other except `closed`; `closed` only from `resolved`; nothing leaves `closed` (409). Same status -> 409.
-Incident: {id,title,description,severity,service,commander,status,responders:[{name,role}],createdAt,updatedAt,resolvedAt|null}
+Incident: {id,title,description,severity,service,commander,status,responders:[{name,role}],createdAt,updatedAt,resolvedAt|null,acknowledgedAt|null}
 
 ### API
 incidents: POST /incidents {title*,severity*,description,service,commander} (status=investigating, event created) | GET /incidents?status&severity (newest first) | GET /incidents/:id | PATCH /incidents/:id {title,description,severity,service,commander} | POST /incidents/:id/status {status*,note,author} (event status_change; sets resolvedAt on resolved) | POST /incidents/:id/responders {name*,role} (event responder) | GET /stats -> {total, byStatus, bySeverity, active, mttrMinutes|null}
@@ -57,7 +58,8 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - Order: timeline oldest first (ties by insertion), actions oldest first, incidents newest first.
 - Per-module test: `node --test modules/<m>/<m>.test.js` (dir form breaks on Node 24).
 - Optional `author` in bodies (default system) used for emitted events. Non-string optional field -> 400. dueDate null/"" clears.
-- Check order on writes: 404 -> 409 (closed) -> 400. Strings trimmed.
+- Check order on writes: 404 -> 400 -> 409 (all modules). All strings trimmed. Non-string author -> 400. PATCH w/o recognised fields returns record unchanged.
+- Postmortem event: written by any PUT if missing, never twice.
 - Event shape {id,incidentId,type,message,author,createdAt,updatedAt}.
 
 ## Status log
@@ -85,3 +87,4 @@ Ownership v2: Tech Lead -> modules/**, ARCHITECTURE.md, reviews/code.md, reviews
 ### v2 server (DevOps)
 - Security headers (CSP self-only, nosniff, frame-deny, referrer no-referrer), json body limit 100kb, simple in-memory rate limit on /api writes (e.g. 120/min/IP, 429 JSON), no stack leaks. Static caching headers + compression only if zero-dep.
 - [16:42] v2 launched: 3 primary agents review+fix in parallel (strict v2 ownership).
+- [16:45] Tech Lead v2 done: shared validate.js, v2 API, 47/47 tests, e2e green. Follow-up: audit events on PATCH.
