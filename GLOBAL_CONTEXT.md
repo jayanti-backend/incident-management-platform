@@ -23,6 +23,7 @@ modules/<m>/SPEC.md, modules/<m>/<m>.test.js                           [Tech Lea
 modules/<m>/routes.js (+ service.js)                                   [module impl agent]
 design.html                                                            [Design Lead]
 public/*                                                               [Frontend agent]
+public/styles.css = verbatim copy of <style id="design-system"> from design.html; class names per design.html (badge--sevN, pill--<status>, tl-item--<type>, stepper, incident-card).
 ```
 Never edit files you do not own. Need a change elsewhere -> report it.
 
@@ -63,3 +64,4 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - [16:21] Tech Lead done: 4 SPEC.md + 34 tests + ARCHITECTURE.md. Repo + collaborator set. Phase 2: 4 module impl agents launched.
 - [16:22] DevOps done: core, scripts (health --spawn, scan), Docker, README. Scan + health green.
 - [16:22] incidents 10/10, actions 8/8, postmortem 8/8 green. Reviews launched.
+- [16:23] Reviews: incidents/actions/postmortem APPROVE (low findings only). design.html done. Frontend agent launched.
