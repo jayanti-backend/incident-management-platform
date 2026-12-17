@@ -20,10 +20,10 @@ Legend: [ ] todo · [~] in progress · [x] done
 - [x] T2.5 frontend (public/) from design.html
 
 ## Phase 3 — Review + verify
-- [~] T3.1 Review agent per module -> reviews/<m>.md, fixes applied
-- [ ] T3.2 `npm run check` green, health check green
+- [x] T3.1 Review agent per module -> reviews/<m>.md, fixes applied
+- [x] T3.2 `npm run check` green, health check green
 
 ## Phase 4 — Integration
-- [ ] T4.1 E2E smoke (full lifecycle via API) + UI check
+- [x] T4.1 E2E smoke (full lifecycle via API) + UI check
 - [ ] T4.2 Final review, GLOBAL_CONTEXT update, push
 - [ ] T4.3 Session exports in conversations/ (user runs /export -> sessN)

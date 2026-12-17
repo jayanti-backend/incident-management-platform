@@ -68,3 +68,4 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - [16:23] Reviews: incidents/actions/postmortem APPROVE (low findings only). design.html done. Frontend agent launched.
 - [16:25] timeline 8/8. Full suite 34/34. Timeline review + E2E smoke agent launched.
 - [16:26] Timeline review APPROVE (2 low; author fix in progress). E2E 12/12 green. Frontend built; review launched.
+- [16:28] Timeline author fix applied (34/34). Frontend review APPROVE (4 low, fixing). check+e2e+health green. Browser UI check blocked (Chrome can't reach local host); verified static serve via curl + e2e.

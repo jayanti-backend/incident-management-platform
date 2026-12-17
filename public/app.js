@@ -292,6 +292,7 @@
       cb.disabled = true;
       api('PATCH', '/actions/' + encodeURIComponent(aid), { status: cb.checked ? 'done' : 'open' })
         .then(refreshAll, function (err) { cb.checked = !cb.checked; fail('Could not update action')(err); })
+        .catch(fail('Could not refresh'))
         .then(function () { cb.disabled = false; });
     });
 
@@ -386,7 +387,7 @@
       api('POST', '/incidents/' + enc + '/status', body).then(function () {
         toast('success', 'Status updated', 'Incident moved to ' + to);
         return refreshAll();
-      }).catch(function (err) { btn.disabled = false; fail('Could not change status')(err); });
+      }).catch(function (err) { btn.disabled = false; fail('Could not change status')(err); refreshAll().catch(fail('Could not refresh')); });
     }
 
     function renderDetails(inc) {
@@ -439,8 +440,10 @@
         var meta = [];
         meta.push(h('span', { text: a.owner ? '@' + a.owner : 'unassigned' }));
         if (a.dueDate) {
-          var overdue = !isDone && new Date(a.dueDate) < today;
-          meta.push(h('span', { class: overdue ? 'is-overdue' : null, text: 'due ' + fmtDate(a.dueDate) }));
+          var dp = String(a.dueDate).split('-');
+          var due = new Date(parseInt(dp[0], 10), parseInt(dp[1], 10) - 1, parseInt(dp[2], 10));
+          var overdue = !isDone && due < today;
+          meta.push(h('span', { class: overdue ? 'is-overdue' : null, text: 'due ' + fmtDate(due) }));
         }
         if (isDone) meta.push(h('span', { text: 'done' }));
         var cb = h('input', { type: 'checkbox', class: 'checkbox', 'data-id': a.id, 'aria-label': 'Mark done: ' + a.title });
@@ -468,12 +471,13 @@
       ]).then(function (r) {
         if (token !== routeToken) return;
         var inc = r[0];
+        var prev = state.inc;
         state.inc = inc;
         document.title = inc.title + ' \u00b7 Incident Console';
         renderHead(inc); renderDetails(inc); renderPeople(inc);
         renderTimeline(r[1] || []); renderActions(r[2] || []);
         applyLocks();
-        if (state.pmLoadedFor === null) { state.pmLoadedFor = inc.id; return loadPostmortem(); }
+        if (state.pmLoadedFor === null || (prev && prev.status !== inc.status && !isActive(inc.status))) { state.pmLoadedFor = inc.id; return loadPostmortem(); }
       });
     }
 
