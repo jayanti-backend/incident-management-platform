@@ -54,9 +54,12 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - status_change message "<from> -> <to>" (+ note). action event message contains title; action status change also emits action event.
 - Stats: byStatus/bySeverity all keys w/ 0; active = not resolved|closed; mttrMinutes mean(resolvedAt-createdAt) 1 decimal, null if none.
 - Order: timeline oldest first (ties by insertion), actions oldest first, incidents newest first.
+- Per-module test: `node --test modules/<m>/<m>.test.js` (dir form breaks on Node 24).
+- Optional `author` in bodies (default system) used for emitted events. Non-string optional field -> 400. dueDate null/"" clears.
 - Event shape {id,incidentId,type,message,author,createdAt,updatedAt}.
 
 ## Status log
 - [16:18] Context created. Folders made. Phase 1: Tech Lead / DevOps / Design Lead in parallel.
 - [16:21] Tech Lead done: 4 SPEC.md + 34 tests + ARCHITECTURE.md. Repo + collaborator set. Phase 2: 4 module impl agents launched.
 - [16:22] DevOps done: core, scripts (health --spawn, scan), Docker, README. Scan + health green.
+- [16:22] incidents 10/10, actions 8/8, postmortem 8/8 green. Reviews launched.
