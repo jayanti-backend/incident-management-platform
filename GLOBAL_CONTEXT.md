@@ -42,8 +42,8 @@ Event {id,incidentId,type: created|status_change|update|responder|action|postmor
 - Order: timeline/actions oldest first.
 
 ## Theme (v2)
-Original office-cartoon look (sticky notes, doodles, mascot). No existing show/brand. `html[data-theme=office|console]`, CSS vars only.
+Original office-cartoon look (sticky notes, doodles, mascot "Pager"). No existing show/brand. `html[data-theme=office|console]`; components use tokens only. localStorage ic.theme, ic.author. Polling dashboard 10s, detail 15s, visible tab only.
 
 ## Status
 - v1 (16:18-16:31): MVP shipped, all reviews APPROVE. Details in git log + reviews/.
-- v2 (16:36-): Tech Lead done (50 tests), DevOps done (security + 24x write speed). Design Lead in progress. Open: auth, gzip, Docker build unverified, visual UI check.
+- v2 (16:36-): Tech Lead done (50 tests), DevOps done (security + 24x write speed). Design Lead done (themes, UX fixes). check 50/50, e2e, health green. Open: auth, gzip, drop CSP style unsafe-inline, Docker build unverified, browser visual check.

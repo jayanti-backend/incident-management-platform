@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,31 +7,87 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+<a class="skip-link" href="#app">Skip to content</a>
 <header class="app-header">
   <div class="container app-header__inner">
-    <a class="brand" href="#/"><span class="brand__mark">&#9888;</span> Incident Console</a>
-    <button class="btn btn--primary" id="declare-btn" type="button">+ Declare incident</button>
+    <a class="brand" href="#/" aria-label="Incident Console home">
+      <span class="mascot" id="mascot" data-mood="calm" role="img" aria-label="Pager the office plant looks calm">
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <g stroke="#2f2822" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M32 31 C32 24 32 18 32 12" fill="none"/>
+            <path d="M32 22 C24 22 18 17 17 10 C25 10 30 14 32 22 Z" fill="#4f9e4c"/>
+            <path d="M32 18 C40 18 46 13 47 6 C39 6 34 10 32 18 Z" fill="#62b35c"/>
+            <path d="M32 27 C38 28 44 25 47 20 C40 18 35 21 32 27 Z" fill="#4f9e4c"/>
+            <rect x="12" y="30" width="40" height="8" rx="3" fill="#c8643b"/>
+            <path d="M15 38 H49 L45 60 H19 Z" fill="#df8456"/>
+          </g>
+          <g class="m-calm" stroke="#2f2822" stroke-width="2" stroke-linecap="round" fill="none">
+            <path d="M24 45 q3 -3 6 0"/><path d="M34 45 q3 -3 6 0"/><path d="M27 51 q5 4 10 0"/>
+          </g>
+          <g class="m-worried" stroke="#2f2822" stroke-width="2" stroke-linecap="round">
+            <path d="M23 42 l5 1.5" fill="none"/><path d="M41 42 l-5 1.5" fill="none"/>
+            <circle cx="27" cy="46.5" r="1.8" fill="#2f2822"/><circle cx="37" cy="46.5" r="1.8" fill="#2f2822"/>
+            <path d="M27 53 q5 -3 10 0" fill="none"/>
+            <path d="M50 30 q2.5 4 0 6 q-2.5 -2 0 -6 Z" fill="#7cc7f2" stroke-width="1.2"/>
+          </g>
+          <g class="m-panic" stroke="#2f2822" stroke-width="2" stroke-linecap="round">
+            <path d="M22 41 l6 -2" fill="none"/><path d="M42 41 l-6 -2" fill="none"/>
+            <circle cx="27" cy="46" r="3.6" fill="#fff"/><circle cx="37" cy="46" r="3.6" fill="#fff"/>
+            <circle cx="27" cy="46" r="1.2" fill="#2f2822"/><circle cx="37" cy="46" r="1.2" fill="#2f2822"/>
+            <ellipse cx="32" cy="54" rx="3" ry="3.5" fill="#2f2822"/>
+            <path d="M8 26 q3 5 0 7 q-3 -2 0 -7 Z" fill="#7cc7f2" stroke-width="1.2"/>
+            <path d="M55 24 q3 5 0 7 q-3 -2 0 -7 Z" fill="#7cc7f2" stroke-width="1.2"/>
+            <path d="M6 12 l4 4 M58 10 l-4 4 M32 2 v4" fill="none"/>
+          </g>
+        </svg>
+      </span>
+      <span class="brand__mark" aria-hidden="true">&#9888;</span>
+      <span class="brand__text">Incident Console</span>
+    </a>
+    <div class="app-header__actions">
+      <button class="btn btn--ghost btn--sm" id="help-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+      <button class="btn btn--ghost btn--sm" id="theme-btn" type="button" aria-label="Switch theme">Theme</button>
+      <button class="btn btn--primary" id="declare-btn" type="button">+ Declare incident <span class="kbd kbd-hint" aria-hidden="true">N</span></button>
+    </div>
   </div>
 </header>
-<main class="page"><div class="container" id="app"></div></main>
+<main class="page" id="main"><div class="container" id="app" tabindex="-1"></div></main>
 
-<div class="toast-region" id="toasts" aria-live="polite"></div>
+<div class="toast-region" id="toasts" aria-live="polite" aria-relevant="additions"></div>
+<div class="sr-only" id="sr-alert" role="alert" aria-live="assertive"></div>
 
 <div class="modal-backdrop hidden" id="modal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal__head"><div class="modal__title" id="modal-title"><span class="pulse-dot"></span>Declare incident</div><button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close">&times;</button></div>
-    <form id="declare-form">
+    <div class="modal__head"><h2 class="modal__title" id="modal-title"><span class="pulse-dot" aria-hidden="true"></span>Declare incident</h2><button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close dialog">&times;</button></div>
+    <form id="declare-form" novalidate>
       <div class="modal__body">
         <div class="form-grid">
-          <div class="field field--full"><label class="field__label" for="m-title">Title<span class="req">*</span></label><input class="input" id="m-title" name="title" placeholder="Short, specific summary"><span class="field__error hidden" id="m-title-err">Title is required</span></div>
-          <div class="field"><label class="field__label" for="m-sev">Severity<span class="req">*</span></label><select class="select" id="m-sev" name="severity"><option>SEV1</option><option selected>SEV2</option><option>SEV3</option><option>SEV4</option></select></div>
-          <div class="field"><label class="field__label" for="m-service">Service</label><input class="input" id="m-service" name="service" placeholder="payments-svc"></div>
-          <div class="field field--full"><label class="field__label" for="m-commander">Commander</label><input class="input" id="m-commander" name="commander" placeholder="Who is running this?"></div>
-          <div class="field field--full"><label class="field__label" for="m-desc">Description</label><textarea class="textarea" id="m-desc" name="description" placeholder="Impact, symptoms, first observations"></textarea></div>
+          <div class="field field--full"><label class="field__label" for="m-title">Title<span class="req" aria-hidden="true">*</span></label><input class="input" id="m-title" name="title" maxlength="200" required aria-describedby="m-title-err" placeholder="Short, specific summary, e.g. Checkout 500s in EU"><span class="field__error hidden" id="m-title-err">Title is required</span></div>
+          <div class="field"><label class="field__label" for="m-sev">Severity<span class="req" aria-hidden="true">*</span></label><select class="select" id="m-sev" name="severity"><option value="SEV1">SEV1 — critical, page everyone</option><option value="SEV2" selected>SEV2 — major</option><option value="SEV3">SEV3 — minor</option><option value="SEV4">SEV4 — low</option></select></div>
+          <div class="field"><label class="field__label" for="m-service">Service</label><input class="input" id="m-service" name="service" maxlength="100" placeholder="payments-svc"></div>
+          <div class="field field--full"><label class="field__label" for="m-commander">Commander</label><input class="input" id="m-commander" name="commander" maxlength="100" placeholder="Who is running this?"></div>
+          <div class="field field--full"><label class="field__label" for="m-desc">Description</label><textarea class="textarea" id="m-desc" name="description" maxlength="5000" placeholder="Impact, symptoms, first observations"></textarea></div>
         </div>
       </div>
-      <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Cancel</button><button class="btn btn--danger" type="submit">Declare incident</button></div>
+      <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Cancel</button><button class="btn btn--danger" type="submit" id="declare-submit">Declare incident</button></div>
     </form>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="help-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal__head"><h2 class="modal__title" id="help-title">Keyboard shortcuts</h2><button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close dialog">&times;</button></div>
+    <div class="modal__body">
+      <dl class="shortcut-list">
+        <dt><span class="kbd">N</span></dt><dd>Declare a new incident</dd>
+        <dt><span class="kbd">/</span></dt><dd>Search incidents</dd>
+        <dt><span class="kbd">G</span> then <span class="kbd">D</span></dt><dd>Go to dashboard</dd>
+        <dt><span class="kbd">?</span></dt><dd>Show this help</dd>
+        <dt><span class="kbd">Esc</span></dt><dd>Close dialog / cancel status note</dd>
+        <dt><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></dt><dd>Submit the focused note or update</dd>
+      </dl>
+    </div>
+    <div class="modal__foot"><button class="btn btn--primary" type="button" data-close>Got it</button></div>
   </div>
 </div>
 
