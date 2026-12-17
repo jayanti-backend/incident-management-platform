@@ -14,7 +14,7 @@ Legend: [ ] todo · [~] in progress · [x] done
 
 ## Phase 2 — Implementation (parallel, one agent each)
 - [x] T2.1 incidents module (CRUD, status transitions, responders, stats)
-- [~] T2.2 timeline module
+- [x] T2.2 timeline module
 - [x] T2.3 actions module
 - [x] T2.4 postmortem module
 - [~] T2.5 frontend (public/) from design.html

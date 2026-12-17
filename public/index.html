@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Console</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="container app-header__inner">
+    <a class="brand" href="#/"><span class="brand__mark">&#9888;</span> Incident Console</a>
+    <button class="btn btn--primary" id="declare-btn" type="button">+ Declare incident</button>
+  </div>
+</header>
+<main class="page"><div class="container" id="app"></div></main>
+
+<div class="toast-region" id="toasts" aria-live="polite"></div>
+
+<div class="modal-backdrop hidden" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal__head"><div class="modal__title" id="modal-title"><span class="pulse-dot"></span>Declare incident</div><button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close">&times;</button></div>
+    <form id="declare-form">
+      <div class="modal__body">
+        <div class="form-grid">
+          <div class="field field--full"><label class="field__label" for="m-title">Title<span class="req">*</span></label><input class="input" id="m-title" name="title" placeholder="Short, specific summary"><span class="field__error hidden" id="m-title-err">Title is required</span></div>
+          <div class="field"><label class="field__label" for="m-sev">Severity<span class="req">*</span></label><select class="select" id="m-sev" name="severity"><option>SEV1</option><option selected>SEV2</option><option>SEV3</option><option>SEV4</option></select></div>
+          <div class="field"><label class="field__label" for="m-service">Service</label><input class="input" id="m-service" name="service" placeholder="payments-svc"></div>
+          <div class="field field--full"><label class="field__label" for="m-commander">Commander</label><input class="input" id="m-commander" name="commander" placeholder="Who is running this?"></div>
+          <div class="field field--full"><label class="field__label" for="m-desc">Description</label><textarea class="textarea" id="m-desc" name="description" placeholder="Impact, symptoms, first observations"></textarea></div>
+        </div>
+      </div>
+      <div class="modal__foot"><button class="btn btn--secondary" type="button" data-close>Cancel</button><button class="btn btn--danger" type="submit">Declare incident</button></div>
+    </form>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

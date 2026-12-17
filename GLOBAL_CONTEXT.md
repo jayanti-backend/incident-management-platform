@@ -57,6 +57,7 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - Order: timeline oldest first (ties by insertion), actions oldest first, incidents newest first.
 - Per-module test: `node --test modules/<m>/<m>.test.js` (dir form breaks on Node 24).
 - Optional `author` in bodies (default system) used for emitted events. Non-string optional field -> 400. dueDate null/"" clears.
+- Check order on writes: 404 -> 409 (closed) -> 400. Strings trimmed.
 - Event shape {id,incidentId,type,message,author,createdAt,updatedAt}.
 
 ## Status log
@@ -65,3 +66,4 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - [16:22] DevOps done: core, scripts (health --spawn, scan), Docker, README. Scan + health green.
 - [16:22] incidents 10/10, actions 8/8, postmortem 8/8 green. Reviews launched.
 - [16:23] Reviews: incidents/actions/postmortem APPROVE (low findings only). design.html done. Frontend agent launched.
+- [16:25] timeline 8/8. Full suite 34/34. Timeline review + E2E smoke agent launched.
