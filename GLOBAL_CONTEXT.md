@@ -9,7 +9,7 @@ Lifecycle: declare incident -> assign commander/responders -> status updates on 
 - Node 24, CommonJS, Express 5 (only runtime dep). No DB: JSON store (in-memory, optional file persist via DATA_FILE).
 - Tests: `node --test` (built-in node:test + assert + global fetch). No extra test deps.
 - Frontend: vanilla HTML/CSS/JS in `public/`, served static by Express. No build step.
-- Run: `npm start` (PORT default 3000). `npm test` (= node --test "modules/**/*.test.js"). `npm run health`. `npm run scan` (secret leak scan). `npm run e2e` (full lifecycle smoke, scripts/e2e-smoke.js [DevOps]).
+- Run: `npm start` (PORT default 3000). `npm test` (= node --test "modules/**/*.test.js"). `npm run health`. `npm run scan` (secret leak scan). `npm run bench`. Env: RATE_LIMIT_MAX (120), TRUST_PROXY. `npm run e2e` (full lifecycle smoke, scripts/e2e-smoke.js [DevOps]).
 
 ## Layout & ownership
 ```
@@ -30,10 +30,12 @@ Never edit files you do not own. Need a change elsewhere -> report it.
 
 ## Contracts
 Module: `module.exports = (store) => express.Router()` mounted at `/api`. Use `express.Router()`; paths below are relative to /api.
-Store: `list(col, pred?)`, `get(col,id)`, `insert(col,obj)` (adds id=crypto.randomUUID(), createdAt, updatedAt ISO), `update(col,id,patch)` (null if missing). Returns copies. Collections: incidents, timeline, actions, postmortems. `counts()`. update ignores id/createdAt.
+Store: `list(col, pred?)`, `get(col,id)`, `insert(col,obj)` (adds id=crypto.randomUUID(), createdAt, updatedAt ISO), `update(col,id,patch)` (null if missing). Returns copies. Collections: incidents, timeline, actions, postmortems. `counts()`, `flush()` (file writes batched 100ms, atomic, flushed on shutdown). update ignores id/createdAt. Strips __proto__/constructor/prototype keys.
 Named exports: `{createApp}` server/app, `{createStore}` lib/store, `{addEvent, EVENT_TYPES}` lib/events, `{startServer}` server/test-helper.
 Events: timeline type ∈ created|status_change|update|responder|action|postmortem.
-Errors: JSON `{error: "msg"}`; 400 validation, 404 missing, 409 invalid state. Success 200 / 201 on create.
+Errors: JSON `{error: "msg"}`; 400 validation, 404 missing, 409 invalid state, 413 body>100kb, 429 rate limit (non-GET /api, Retry-After), 500 always generic.
+createApp({store, rateLimit?:{max,windowMs}}). Tests: stay <120 writes per server instance.
+CSP: no inline style attrs/scripts in public/ (goal: drop 'unsafe-inline'). Success 200 / 201 on create.
 
 ### Domain
 Severity: SEV1|SEV2|SEV3|SEV4. Status: investigating -> identified -> monitoring -> resolved -> closed.
@@ -90,3 +92,4 @@ Ownership v2: Tech Lead -> modules/**, ARCHITECTURE.md, reviews/code.md, reviews
 - [16:42] v2 launched: 3 primary agents review+fix in parallel (strict v2 ownership).
 - [16:45] Tech Lead v2 done: shared validate.js, v2 API, 47/47 tests, e2e green. Follow-up: audit events on PATCH.
 - [16:46] Audit events on PATCH done, 48/48.
+- [16:47] DevOps v2 done: headers/CSP, 100kb, rate limit, generic 500, store perf (POST w/ file 24x), bench. Open: auth (proxy), pagination, gzip.

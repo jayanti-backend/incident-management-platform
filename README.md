@@ -29,6 +29,7 @@ docker run -p 3000:3000 -e DATA_FILE=/app/data/db.json incident-platform
 | `npm run scan` | Scan the repo for leaked secrets |
 | `npm run check` | Secret scan, then tests |
 | `npm run e2e` | Full incident lifecycle smoke test over HTTP (`scripts/e2e-smoke.js`) |
+| `npm run bench` | Zero-dep load test: seeds 2000 incidents, reports p50/p95/p99/rps per endpoint. Flags: `-- --n 2000 --c 50 --seed 2000 --file /tmp/b.json` |
 
 ## Structure
 
@@ -40,7 +41,22 @@ server/lib/events.js   addEvent(): writes timeline entries
 server/test-helper.js  startServer() for integration tests
 modules/<m>/           incidents, timeline, actions, postmortem: routes.js + SPEC.md + tests
 public/                Frontend (static)
-scripts/               healthcheck.js, secret-scan.js
+scripts/               healthcheck.js, secret-scan.js, e2e-smoke.js, bench.js
 ```
+
+## Theme
+
+The UI theme is CSS custom properties keyed off `data-theme` on `<html>`: `office` (default, cartoon office look) or `console` (the original dark theme). Switch with `document.documentElement.dataset.theme = 'console'`.
+
+## Security notes
+
+- **No authentication.** This MVP is meant for one trusted team on a private network. Do not expose it to the internet without putting it behind an authenticating reverse proxy (SSO / OAuth2 proxy / VPN).
+- Security headers on every response: CSP (`default-src 'self'`, no inline scripts; inline styles allowed), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, COOP/CORP, Permissions-Policy.
+- JSON bodies are capped at 100kb (413 above that). The Tech Lead's field length limits apply on top.
+- Writes (non-GET `/api`) are rate-limited per IP: 120 per minute by default (`RATE_LIMIT_MAX`), then 429 `{error}` with `Retry-After`. Behind a proxy, set `TRUST_PROXY` (e.g. `1`) so the limit applies to the client IP rather than the proxy's.
+- 5xx responses always say `Internal Server Error`. The details are logged on the server only.
+- The store drops `__proto__` / `constructor` / `prototype` keys at any depth (prototype-pollution guard).
+- With `DATA_FILE` set, writes are batched (100ms debounce) into one atomic write (tmp file + rename) and flushed on SIGTERM/SIGINT. A hard kill can lose up to about 100ms of writes. The data file holds plain text, so keep it on a private volume.
+- Static assets: `Cache-Control: max-age=300` + ETag. `index.html` is `no-cache`. API responses are `no-store`.
 
 API contract and domain rules: see `GLOBAL_CONTEXT.md`.
