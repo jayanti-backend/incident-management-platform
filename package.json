@@ -12,7 +12,8 @@
     "test": "node --test \"modules/**/*.test.js\"",
     "health": "node scripts/healthcheck.js",
     "scan": "node scripts/secret-scan.js",
-    "check": "npm run scan && npm test"
+    "check": "npm run scan && npm test",
+    "e2e": "node scripts/e2e-smoke.js"
   },
   "dependencies": {
     "express": "^5.1.0"

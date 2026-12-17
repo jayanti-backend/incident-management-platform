@@ -9,7 +9,7 @@ Lifecycle: declare incident -> assign commander/responders -> status updates on 
 - Node 24, CommonJS, Express 5 (only runtime dep). No DB: JSON store (in-memory, optional file persist via DATA_FILE).
 - Tests: `node --test` (built-in node:test + assert + global fetch). No extra test deps.
 - Frontend: vanilla HTML/CSS/JS in `public/`, served static by Express. No build step.
-- Run: `npm start` (PORT default 3000). `npm test` (= node --test "modules/**/*.test.js"). `npm run health`. `npm run scan` (secret leak scan).
+- Run: `npm start` (PORT default 3000). `npm test` (= node --test "modules/**/*.test.js"). `npm run health`. `npm run scan` (secret leak scan). `npm run e2e` (full lifecycle smoke, scripts/e2e-smoke.js [DevOps]).
 
 ## Layout & ownership
 ```
@@ -67,3 +67,4 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - [16:22] incidents 10/10, actions 8/8, postmortem 8/8 green. Reviews launched.
 - [16:23] Reviews: incidents/actions/postmortem APPROVE (low findings only). design.html done. Frontend agent launched.
 - [16:25] timeline 8/8. Full suite 34/34. Timeline review + E2E smoke agent launched.
+- [16:26] Timeline review APPROVE (2 low; author fix in progress). E2E 12/12 green. Frontend built; review launched.

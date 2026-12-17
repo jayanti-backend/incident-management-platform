@@ -31,6 +31,9 @@ module.exports = (store) => {
     if (typeof message !== 'string' || message.trim() === '') {
       return res.status(400).json({ error: 'message is required' });
     }
+    if (author !== undefined && author !== null && typeof author !== 'string') {
+      return res.status(400).json({ error: 'author must be a string' });
+    }
     const authorStr = typeof author === 'string' && author.trim() !== '' ? author.trim() : 'system';
     const event = addEvent(store, {
       incidentId: incident.id,

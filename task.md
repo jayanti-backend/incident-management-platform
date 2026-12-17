@@ -17,7 +17,7 @@ Legend: [ ] todo · [~] in progress · [x] done
 - [x] T2.2 timeline module
 - [x] T2.3 actions module
 - [x] T2.4 postmortem module
-- [~] T2.5 frontend (public/) from design.html
+- [x] T2.5 frontend (public/) from design.html
 
 ## Phase 3 — Review + verify
 - [~] T3.1 Review agent per module -> reviews/<m>.md, fixes applied
