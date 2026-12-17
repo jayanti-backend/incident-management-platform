@@ -1,0 +1,20 @@
+{
+  "name": "incident-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Incident Management Platform MVP",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test \"modules/**/*.test.js\"",
+    "health": "node scripts/healthcheck.js",
+    "scan": "node scripts/secret-scan.js",
+    "check": "npm run scan && npm test"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

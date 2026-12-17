@@ -1,0 +1,62 @@
+# GLOBAL_CONTEXT — Incident Management Platform
+Single source of truth. Read before any work. ONLY Orchestrator edits. Propose changes in your final report under "PROPOSED CONTEXT CHANGES".
+Start 16:18 IST. Impl deadline 17:03. Submit 17:08.
+
+## MVP scope
+Lifecycle: declare incident -> assign commander/responders -> status updates on timeline -> action items -> resolve -> postmortem. Dashboard w/ stats. No auth (single team, MVP).
+
+## Stack (fixed)
+- Node 24, CommonJS, Express 5 (only runtime dep). No DB: JSON store (in-memory, optional file persist via DATA_FILE).
+- Tests: `node --test` (built-in node:test + assert + global fetch). No extra test deps.
+- Frontend: vanilla HTML/CSS/JS in `public/`, served static by Express. No build step.
+- Run: `npm start` (PORT default 3000). `npm test` (= node --test "modules/**/*.test.js"). `npm run health`. `npm run scan` (secret leak scan).
+
+## Layout & ownership
+```
+server/app.js          createApp({store}) -> express app; mounts each modules/<m>/routes.js at /api; GET /api/health; static public/; JSON error handler   [DevOps]
+server/index.js        listen PORT                                    [DevOps]
+server/lib/store.js    createStore({file}) store                      [DevOps]
+server/lib/events.js   addEvent(store,{incidentId,type,message,author}) [DevOps]
+server/test-helper.js  startServer() -> {base, store, close}          [DevOps]
+scripts/healthcheck.js, scripts/secret-scan.js                         [DevOps]
+modules/<m>/SPEC.md, modules/<m>/<m>.test.js                           [Tech Lead]
+modules/<m>/routes.js (+ service.js)                                   [module impl agent]
+design.html                                                            [Design Lead]
+public/*                                                               [Frontend agent]
+```
+Never edit files you do not own. Need a change elsewhere -> report it.
+
+## Contracts
+Module: `module.exports = (store) => express.Router()` mounted at `/api`. Use `express.Router()`; paths below are relative to /api.
+Store: `list(col, pred?)`, `get(col,id)`, `insert(col,obj)` (adds id=crypto.randomUUID(), createdAt, updatedAt ISO), `update(col,id,patch)` (null if missing). Returns copies. Collections: incidents, timeline, actions, postmortems. `counts()`. update ignores id/createdAt.
+Named exports: `{createApp}` server/app, `{createStore}` lib/store, `{addEvent, EVENT_TYPES}` lib/events, `{startServer}` server/test-helper.
+Events: timeline type ∈ created|status_change|update|responder|action|postmortem.
+Errors: JSON `{error: "msg"}`; 400 validation, 404 missing, 409 invalid state. Success 200 / 201 on create.
+
+### Domain
+Severity: SEV1|SEV2|SEV3|SEV4. Status: investigating -> identified -> monitoring -> resolved -> closed.
+Transitions: any non-closed status may move to any other except `closed`; `closed` only from `resolved`; nothing leaves `closed` (409). Same status -> 409.
+Incident: {id,title,description,severity,service,commander,status,responders:[{name,role}],createdAt,updatedAt,resolvedAt|null}
+
+### API
+incidents: POST /incidents {title*,severity*,description,service,commander} (status=investigating, event created) | GET /incidents?status&severity (newest first) | GET /incidents/:id | PATCH /incidents/:id {title,description,severity,service,commander} | POST /incidents/:id/status {status*,note,author} (event status_change; sets resolvedAt on resolved) | POST /incidents/:id/responders {name*,role} (event responder) | GET /stats -> {total, byStatus, bySeverity, active, mttrMinutes|null}
+timeline: GET /incidents/:id/timeline (oldest first) | POST /incidents/:id/timeline {message*,author} (type update)
+actions: GET /incidents/:id/actions | POST /incidents/:id/actions {title*,owner,dueDate} (status open, event action) | PATCH /actions/:id {title,owner,dueDate,status: open|done}
+postmortem: GET /incidents/:id/postmortem (404 if none) | PUT /incidents/:id/postmortem {summary*,impact,rootCause,resolution,lessons} upsert; 409 unless incident resolved|closed; event postmortem on first create
+health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
+
+### Rules adopted from Tech Lead (tests enforce)
+- Closed incident: 409 on PATCH incident, POST responders/timeline/actions. Allowed: PATCH /actions/:id, PUT postmortem, all GETs.
+- resolvedAt: set on ->resolved, null on reopen to active, kept on ->closed.
+- Validation 400: required string blank/non-string; bad status/severity filter; unparsable dueDate; action status not open|done. Unknown PATCH fields ignored.
+- Defaults: role "responder", author "system", optional strings "", dueDate null.
+- Responses: POST status 200 incident; POST responders 201 full incident; POST timeline 201 event; PUT postmortem 201 create / 200 update (summary still required, omitted fields kept); 409 on PUT if incident reopened.
+- status_change message "<from> -> <to>" (+ note). action event message contains title; action status change also emits action event.
+- Stats: byStatus/bySeverity all keys w/ 0; active = not resolved|closed; mttrMinutes mean(resolvedAt-createdAt) 1 decimal, null if none.
+- Order: timeline oldest first (ties by insertion), actions oldest first, incidents newest first.
+- Event shape {id,incidentId,type,message,author,createdAt,updatedAt}.
+
+## Status log
+- [16:18] Context created. Folders made. Phase 1: Tech Lead / DevOps / Design Lead in parallel.
+- [16:21] Tech Lead done: 4 SPEC.md + 34 tests + ARCHITECTURE.md. Repo + collaborator set. Phase 2: 4 module impl agents launched.
+- [16:22] DevOps done: core, scripts (health --spawn, scan), Docker, README. Scan + health green.

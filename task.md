@@ -1,0 +1,29 @@
+# Tasks
+
+Legend: [ ] todo · [~] in progress · [x] done
+
+## Phase 0 — Orchestrator
+- [x] T0.1 Inspect env (Node 24, gh auth, empty dir)
+- [x] T0.2 GLOBAL_CONTEXT.md, module folders, plan.md, task.md
+- [x] T0.3 git init + GitHub repo + collaborator
+
+## Phase 1 — Foundations (parallel)
+- [x] T1.1 Tech Lead: SPEC.md + tests for incidents, timeline, actions, postmortem; ARCHITECTURE.md
+- [x] T1.2 DevOps Lead: package.json, store, events, app, index, test-helper, healthcheck, secret-scan, Docker, README
+- [~] T1.3 Design Lead: design.html (tokens, components, dashboard + detail mocks)
+
+## Phase 2 — Implementation (parallel, one agent each)
+- [~] T2.1 incidents module (CRUD, status transitions, responders, stats)
+- [~] T2.2 timeline module
+- [~] T2.3 actions module
+- [~] T2.4 postmortem module
+- [ ] T2.5 frontend (public/) from design.html
+
+## Phase 3 — Review + verify
+- [ ] T3.1 Review agent per module -> reviews/<m>.md, fixes applied
+- [ ] T3.2 `npm run check` green, health check green
+
+## Phase 4 — Integration
+- [ ] T4.1 E2E smoke (full lifecycle via API) + UI check
+- [ ] T4.2 Final review, GLOBAL_CONTEXT update, push
+- [ ] T4.3 Session exports in conversations/ (user runs /export -> sessN)
