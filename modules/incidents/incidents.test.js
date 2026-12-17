@@ -266,4 +266,23 @@ describe('incidents', () => {
     assert.equal(r.status, 200);
     assert.equal(r.body.updatedAt, open.updatedAt);
   });
+
+  it('T17 PATCH emits update event per changed severity/commander/title; none if unchanged', async () => {
+    const inc = await createIncident({ title: 'Old', severity: 'SEV3', commander: 'Asha', service: 'api' });
+    const updates = () => srv.store.list('timeline', (e) => e.incidentId === inc.id && e.type === 'update');
+    let r = await api('PATCH', `/incidents/${inc.id}`, { severity: 'SEV1', commander: 'Ben', title: 'New', author: 'asha' });
+    assert.equal(r.status, 200);
+    assert.deepEqual(updates().map((e) => e.message), ['Severity SEV3 -> SEV1', 'Commander Asha -> Ben', 'Title Old -> New']);
+    assert.ok(updates().every((e) => e.author === 'asha'));
+    r = await api('PATCH', `/incidents/${inc.id}`, { severity: 'SEV1', commander: 'Ben', title: 'New', service: 'web' });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.service, 'web');
+    assert.equal(updates().length, 3, 'unchanged values / non-audited fields emit nothing');
+    await api('PATCH', `/incidents/${inc.id}`, { commander: '' });
+    const last = updates().at(-1);
+    assert.equal(last.message, 'Commander Ben -> unassigned');
+    assert.equal(last.author, 'system');
+    assert.equal((await api('PATCH', `/incidents/${inc.id}`, { severity: 'SEV2', author: 9 })).status, 400);
+    assert.equal(updates().length, 4);
+  });
 });

@@ -6,6 +6,8 @@ const SEVERITIES = ['SEV1', 'SEV2', 'SEV3', 'SEV4'];
 const STATUSES = ['investigating', 'identified', 'monitoring', 'resolved', 'closed'];
 const INACTIVE = ['resolved', 'closed'];
 const FIELD_MAX = { description: MAX.long, service: MAX.short, commander: MAX.short };
+// PATCH fields that emit an `update` timeline event when changed (handoff/escalation audit trail).
+const AUDITED = [['severity', 'Severity'], ['commander', 'Commander'], ['title', 'Title']];
 const SEARCH_FIELDS = ['title', 'service', 'description', 'commander'];
 
 function validateTransition(from, to) {
@@ -86,9 +88,18 @@ function createIncidentService(store) {
     for (const [field, max] of Object.entries(FIELD_MAX)) {
       if (body[field] !== undefined) patch[field] = optionalString(body[field], field, max);
     }
+    const author = authorOf(body.author);
     assertOpen(incident);
+    for (const k of Object.keys(patch)) if (patch[k] === incident[k]) delete patch[k];
     if (!Object.keys(patch).length) return incident; // no-op: don't bump updatedAt
-    return store.update('incidents', id, patch);
+    const updated = store.update('incidents', id, patch);
+    for (const [field, label] of AUDITED) {
+      if (field in patch) {
+        const show = (v) => v || 'unassigned';
+        addEvent(store, { incidentId: id, type: 'update', message: `${label} ${show(incident[field])} -> ${show(patch[field])}`, author });
+      }
+    }
+    return updated;
   }
 
   function changeStatus(id, body = {}) {

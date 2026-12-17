@@ -60,6 +60,7 @@ health: GET /api/health -> {status:"ok", uptime, counts:{incidents,...}}
 - Optional `author` in bodies (default system) used for emitted events. Non-string optional field -> 400. dueDate null/"" clears.
 - Check order on writes: 404 -> 400 -> 409 (all modules). All strings trimmed. Non-string author -> 400. PATCH w/o recognised fields returns record unchanged.
 - Postmortem event: written by any PUT if missing, never twice.
+- PATCH incident emits `update` event per changed severity/commander/title ("<Field> <old> -> <new>", empty = unassigned).
 - Event shape {id,incidentId,type,message,author,createdAt,updatedAt}.
 
 ## Status log
@@ -88,3 +89,4 @@ Ownership v2: Tech Lead -> modules/**, ARCHITECTURE.md, reviews/code.md, reviews
 - Security headers (CSP self-only, nosniff, frame-deny, referrer no-referrer), json body limit 100kb, simple in-memory rate limit on /api writes (e.g. 120/min/IP, 429 JSON), no stack leaks. Static caching headers + compression only if zero-dep.
 - [16:42] v2 launched: 3 primary agents review+fix in parallel (strict v2 ownership).
 - [16:45] Tech Lead v2 done: shared validate.js, v2 API, 47/47 tests, e2e green. Follow-up: audit events on PATCH.
+- [16:46] Audit events on PATCH done, 48/48.

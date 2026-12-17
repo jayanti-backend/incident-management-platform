@@ -27,7 +27,7 @@ resolvedAt set on entering resolved, cleared on reopen, kept on close. MTTR = me
 ## Decisions
 - Express 5 only dep; async handler errors propagate natively.
 - Validation via `modules/_shared/validate.js` (no schema lib); all strings trimmed; max lengths title 200, short fields 100, text 5000, postmortem 10000. Helpers throw `httpError`; Express 5 forwards to the central handler.
-- No-op PATCH (no recognised fields) returns the doc unchanged (updatedAt not bumped).
+- No-op PATCH (no recognised or no changed fields) returns the doc unchanged (updatedAt not bumped). Incident PATCH emits one `update` event per changed severity/commander/title ("Severity SEV3 -> SEV1"; empty commander shown as "unassigned"; author from body, default system).
 - Postmortem event is self-healing: emitted on any PUT if missing, never duplicated.
 - Acknowledge is one-shot (409 on repeat), emits `update` event; `mttaMinutes` = mean(acknowledgedAt - createdAt).
 - Summary text is built server-side (incidents module reads `timeline`/`actions` read-only via store).
