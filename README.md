@@ -7,7 +7,7 @@ Built with Node 24 and Express 5 (the only runtime dependency). Data lives in a 
 ## Quick start
 
 ```bash
-npm install
+npm ci
 npm start                          # http://localhost:3000
 PORT=4000 DATA_FILE=data/db.json npm start   # custom port + persist to disk
 ```
@@ -28,6 +28,7 @@ docker run -p 3000:3000 -e DATA_FILE=/app/data/db.json incident-platform
 | `npm run health` | Check `GET /api/health` on the running server. Use `node scripts/healthcheck.js --spawn` to start a throwaway instance and check it |
 | `npm run scan` | Scan the repo for leaked secrets |
 | `npm run check` | Secret scan, then tests |
+| `npm run e2e` | Full incident lifecycle smoke test over HTTP (`scripts/e2e-smoke.js`) |
 
 ## Structure
 

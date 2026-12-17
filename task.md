@@ -25,5 +25,5 @@ Legend: [ ] todo · [~] in progress · [x] done
 
 ## Phase 4 — Integration
 - [x] T4.1 E2E smoke (full lifecycle via API) + UI check
-- [ ] T4.2 Final review, GLOBAL_CONTEXT update, push
+- [x] T4.2 Final review, GLOBAL_CONTEXT update, push
 - [ ] T4.3 Session exports in conversations/ (user runs /export -> sessN)
